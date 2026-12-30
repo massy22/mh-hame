@@ -10,3 +10,7 @@ Thumbs.db
 .vscode/
 *.swp
 *~
+
+# Cloudflare Wrangler / Node
+/.wrangler/
+/node_modules/
