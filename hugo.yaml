@@ -1,0 +1,40 @@
+baseURL: 'https://chipcom.org/mh-hame/'
+languageCode: 'ja-jp'
+defaultContentLanguage: 'ja'
+hasCJKLanguage: true
+title: 'MH大型モンスターハメまとめWiki'
+theme: 'hugo-book'
+disablePathToLower: true
+enableGitInfo: true
+disableKinds:
+  - taxonomy
+  - term
+  - RSS
+
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
+  tableOfContents:
+    startLevel: 2
+    endLevel: 4
+
+params:
+  BookTheme: light
+  BookSection: '*'
+  BookToC: true
+  BookBreadcrumbs: true
+  BookSearch: true
+  BookComments: false
+  BookServiceWorker: false
+  BookPortableLinks: 'warning'
+  BookDateFormat: '2006-01-02'
+  images:
+    - og-image.png
+  # AdSense を有効化する場合はコメントを外してスロット ID を設定してください
+  # adsense:
+  #   client: 'ca-pub-3771001076408493'
+  #   topSlot: ''
+  #   inArticleSlot: ''
+  #   bottomSlot: ''
+  #   sidebarSlot: ''

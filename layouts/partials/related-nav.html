@@ -1,0 +1,23 @@
+{{- if not .IsHome }}
+{{- $currentSection := "" -}}
+{{- with .FirstSection }}{{- $currentSection = .RelPermalink -}}{{- end -}}
+{{- $series := slice
+  (dict "url" ("mhp2/" | relURL) "title" "MHP2 ハメまとめ" "desc" "PSP『モンスターハンターポータブル2nd』大型モンスター29種＋考察")
+  (dict "url" ("mhp2g/" | relURL) "title" "MHP2G ハメまとめ" "desc" "PSP『モンスターハンターポータブル2ndG』種族別35ページ＋考察")
+  (dict "url" ("mh3/" | relURL) "title" "MH3 ハメまとめ" "desc" "Wii『モンスターハンター3（トライ）』大型モンスター・イベクエ攻略")
+  (dict "url" ("mhp3/" | relURL) "title" "MHP3 ハメまとめ" "desc" "PSP『モンスターハンターポータブル3rd』武器別・エリチェン・裏世界")
+-}}
+<nav class="related-nav" aria-label="シリーズ別アーカイブ">
+  <h2 class="related-nav__heading">他シリーズのハメまとめアーカイブ</h2>
+  <div class="related-nav__grid">
+    {{- range $series }}
+      {{- if ne .url $currentSection }}
+      <a class="related-nav__card" href="{{ .url }}">
+        <span class="related-nav__title">{{ .title }}</span>
+        <span class="related-nav__desc">{{ .desc }}</span>
+      </a>
+      {{- end }}
+    {{- end }}
+  </div>
+</nav>
+{{- end }}

@@ -1,0 +1,13 @@
+{{ partial "related-nav.html" . }}
+
+<div class="feedback-box">
+  <a href="https://chipcom.org/">CHIPCOM トップ</a>
+  &nbsp;/&nbsp;
+  本サイトは旧「MH大型モンスターハメ発見＆検証＆まとめWiki」（Hiki）の保存版アーカイブです（新規編集受付は終了しています）。
+  &nbsp;/&nbsp;
+  <a href="https://github.com/massy22/mh-hame/issues/new" target="_blank" rel="noopener">表示崩れ等の報告（GitHub）</a>
+</div>
+
+{{- with .Site.Params.adsense.bottomSlot -}}
+  {{ partial "ad-unit.html" (dict "Site" $.Site "slot" . "format" "auto" "class" "ad-unit--bottom") }}
+{{- end -}}

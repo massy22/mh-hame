@@ -1,0 +1,126 @@
+name: CI Build Check
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build_and_verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Setup Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: '0.160.0'
+          extended: true
+
+      - name: Build
+        run: hugo --minify --printPathWarnings
+
+      - name: Verify SEO, links, images, and Hiki syntax conversion
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, re, sys, urllib.parse
+          from html.parser import HTMLParser
+
+          class LinkExtractor(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs = []
+              def handle_starttag(self, tag, attrs):
+                  for k, v in attrs:
+                      if v and k in ('href', 'src'):
+                          self.refs.append((tag, k, v))
+
+          html_files = sorted(glob.glob('public/**/*.html', recursive=True))
+          assert len(html_files) > 0, "No HTML files generated"
+
+          rss_files = glob.glob('public/**/index.xml', recursive=True)
+          assert len(rss_files) == 0, f"Unexpected RSS files generated: {rss_files[:5]}"
+
+          jsonld_count = 0
+          og_image_count = 0
+          twitter_card_count = 0
+          breadcrumbs_count = 0
+          errors = []
+
+          for path in html_files:
+              if path.endswith('404.html'):
+                  continue
+              with open(path, 'r', encoding='utf-8') as f:
+                  html_s = f.read()
+
+              if '\ufffd' in html_s:
+                  errors.append(f"Replacement char U+FFFD found in {path}")
+
+              art_m = re.search(r'<article[^>]*>(.*?)</article>', html_s, re.S)
+              if art_m:
+                  body_text = re.sub(r'<pre[^>]*>.*?</pre>', '', art_m.group(1), flags=re.S)
+                  if re.search(r'\{\{(?:br|toc|attach_|recent|rank)', body_text):
+                      errors.append(f"Unconverted Hiki plugin syntax in {path}")
+                  if re.search(r'\[\[[^\]\n]+\]\]', body_text):
+                      errors.append(f"Unconverted Hiki [[link]] syntax in {path}")
+
+              scripts = re.findall(r'<script[^>]*type=["\']?application/ld\+json["\']?[^>]*>(.*?)</script>', html_s, re.S)
+              for s in scripts:
+                  try:
+                      data = json.loads(s)
+                      assert '@context' in data and '@type' in data, f"Invalid schema in {path}"
+                      jsonld_count += 1
+                  except Exception as e:
+                      errors.append(f"JSON-LD parse error in {path}: {e}")
+
+              if 'og:image' in html_s:
+                  og_image_count += 1
+              if 'twitter:card' in html_s:
+                  twitter_card_count += 1
+              if 'book-breadcrumbs' in html_s:
+                  breadcrumbs_count += 1
+
+              h1_tags = re.findall(r'<h1\b[^>]*>', html_s, re.I)
+              if len(h1_tags) != 1:
+                  errors.append(f"Expected 1 H1 tag, found {len(h1_tags)} in {path}")
+
+              parser = LinkExtractor()
+              parser.feed(html_s)
+              page_dir = os.path.dirname(path)
+              for tag, attr, url in parser.refs:
+                  if url.startswith(('http://', 'https://', 'mailto:', '#', 'javascript:', 'data:')):
+                      continue
+                  clean = urllib.parse.unquote(url.split('#', 1)[0].split('?', 1)[0])
+                  if not clean:
+                      continue
+                  if clean.startswith('/mh-hame/'):
+                      rel = clean[len('/mh-hame/'):]
+                      target = os.path.join('public', rel)
+                  elif clean.startswith('/'):
+                      continue
+                  else:
+                      target = os.path.normpath(os.path.join(page_dir, clean))
+                  if os.path.isdir(target):
+                      target = os.path.join(target, 'index.html')
+                  if not os.path.exists(target):
+                      errors.append(f"Broken {tag}[{attr}]='{url}' in {path} (expected {target})")
+
+          assert jsonld_count > 0, "No JSON-LD blocks found"
+          assert og_image_count > 0, "No og:image tags found"
+          assert twitter_card_count > 0, "No twitter:card tags found"
+          assert breadcrumbs_count > 0, "No breadcrumbs rendered"
+
+          with open('public/sitemap.xml', 'r', encoding='utf-8') as f:
+              sm = f.read()
+          assert '<urlset' in sm, "Invalid sitemap.xml"
+
+          if errors:
+              print("\n".join(errors[:50]))
+              sys.exit(1)
+
+          print(f"Verified {len(html_files)} HTML files: jsonld={jsonld_count}, og_image={og_image_count}, twitter_card={twitter_card_count}, breadcrumbs={breadcrumbs_count}")
+          PY

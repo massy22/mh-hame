@@ -1,0 +1,12 @@
+{{- if .Params.seoTitle -}}
+{{ .Params.seoTitle }}
+{{- else if .IsHome -}}
+{{ .Site.Title }} | CHIPCOM
+{{- else -}}
+{{- $sec := .FirstSection -}}
+{{- if and $sec (ne $sec .) (not $sec.IsHome) -}}
+{{ partial "docs/title" . }} | {{ partial "docs/title" $sec }} | {{ .Site.Title }} - CHIPCOM
+{{- else -}}
+{{ with partial "docs/title" . }}{{ . }} | {{ end }}{{ .Site.Title }} - CHIPCOM
+{{- end -}}
+{{- end -}}
