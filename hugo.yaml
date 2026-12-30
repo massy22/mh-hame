@@ -31,10 +31,9 @@ params:
   BookDateFormat: '2006-01-02'
   images:
     - og-image.png
-  # AdSense を有効化する場合はコメントを外してスロット ID を設定してください
-  # adsense:
-  #   client: 'ca-pub-3771001076408493'
-  #   topSlot: ''
-  #   inArticleSlot: ''
-  #   bottomSlot: ''
-  #   sidebarSlot: ''
+  adsense:
+    client: 'ca-pub-3771001076408493'
+    topSlot: '2882296003'
+    inArticleSlot: '9256132663'
+    bottomSlot: '9256132663'
+    sidebarSlot: '8842722202'
